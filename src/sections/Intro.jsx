@@ -3,8 +3,40 @@ import Reveal from '../components/ui/Reveal'
 import Parallax from '../components/ui/Parallax'
 import { Stat } from '../components/ui/Stat'
 import { intro } from '../data/content'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 
 export default function Intro({ index }) {
+  const mobile = useMediaQuery('(max-width: 700px)')
+
+  if (mobile) {
+    return (
+      <SectionShell
+        id="intro"
+        index={index}
+        theme="space"
+        kicker={intro.kicker}
+        title={intro.title}
+        message={intro.message}
+        source={intro.sources}
+        mobile
+      >
+        <div className="m-grid-2" style={{ marginTop: '0.5rem' }}>
+          {intro.stats.map((s) => (
+            <div key={s.label} className="glass card m-card">
+              <Stat
+                value={s.value}
+                decimals={s.decimals}
+                suffix={s.suffix}
+                label={s.label}
+                meta={`${s.year}${s.approx ? ' · approx.' : ''}`}
+              />
+            </div>
+          ))}
+        </div>
+      </SectionShell>
+    )
+  }
+
   return (
     <SectionShell
       id="intro"

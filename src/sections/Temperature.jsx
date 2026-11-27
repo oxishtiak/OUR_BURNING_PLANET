@@ -5,6 +5,7 @@ import Reveal from '../components/ui/Reveal'
 import Range from '../components/ui/Range'
 import Segmented from '../components/ui/Segmented'
 import { temperature } from '../data/content'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useStore } from '../store/useStore'
 
 const W = 820
@@ -98,6 +99,156 @@ export default function Temperature({ index }) {
   }, [playing])
 
   useEffect(() => () => window.clearInterval(timer.current), [])
+
+  const mobile = useMediaQuery('(max-width: 700px)')
+
+  if (mobile) {
+    const MW = 360
+    const MH = 220
+    const MPAD = { l: 30, r: 8, t: 10, b: 26 }
+    const mx = (yr) => MPAD.l + ((yr - temperature.startYear) / (temperature.endYear - temperature.startYear)) * (MW - MPAD.l - MPAD.r)
+    const my = (v) => MPAD.t + ((Y_MAX - v) / (Y_MAX - Y_MIN)) * (MH - MPAD.t - MPAD.b)
+    const mPath = (pts) => pts.map(([yr, v], i) => `${i ? 'L' : 'M'}${mx(yr).toFixed(1)} ${my(v).toFixed(1)}`).join(' ')
+    const observed = temperature.observed
+      .filter((d) => d.year <= Math.min(year, 2024))
+      .map((d) => [d.year, d.value])
+    let projected = []
+    if (year > 2024) {
+      projected = [[2024, 1.55], ...temperature.projections[scenario].filter(([yr]) => yr > 2024 && yr <= year)]
+      if (projected[projected.length - 1][0] < year) projected.push([year, shown])
+    }
+    const keyYears = [1880, 1950, 2000, 2024, 2050, 2100]
+
+    return (
+      <SectionShell
+        id="temperature"
+        index={index}
+        theme="heat"
+        kicker={temperature.kicker}
+        title={temperature.title}
+        message={temperature.message}
+        source={temperature.sources}
+        mobile
+      >
+        <div className="m-stack">
+          <div className="glass card m-card">
+            <div className="year-readout">
+              <span className="year-readout__year mono" style={{ fontSize: '2.6rem' }}>{year}</span>
+              <span className="year-readout__temp mono" style={{ '--scenario-color': color, fontSize: '1.4rem' }}>
+                +{shown.toFixed(2)} °C
+              </span>
+            </div>
+            <p className="m-note" style={{ marginTop: '0.3rem' }}>
+              {year <= 2024 ? 'OBSERVED / RECONSTRUCTED' : `${activeScenario.label} PROJECTION`}
+            </p>
+
+            <svg
+              className="m-temp-chart"
+              viewBox={`0 0 ${MW} ${MH}`}
+              role="img"
+              aria-label={`Temperature chart, ${year}, ${shown.toFixed(2)} degrees above pre-industrial`}
+            >
+              <g className="chart__grid">
+                {[0, 1, 2, 3, 4].map((v) => (
+                  <g key={v}>
+                    <line x1={MPAD.l} x2={MW - MPAD.r} y1={my(v)} y2={my(v)} />
+                    <text x={MPAD.l - 6} y={my(v) + 4} textAnchor="end" className="chart__label">{v}°</text>
+                  </g>
+                ))}
+                {[1880, 1950, 2000, 2050, 2100].map((yr) => (
+                  <text key={yr} x={mx(yr)} y={MH - 8} textAnchor="middle" className="chart__label">{yr}</text>
+                ))}
+              </g>
+              {temperature.scenarios.map((s) => (
+                <path
+                  key={s.id}
+                  d={mPath([[2024, 1.55], ...temperature.projections[s.id]])}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={s.id === scenario ? 1.6 : 1}
+                  strokeDasharray={s.id === scenario ? '0' : '4 6'}
+                  opacity={s.id === scenario ? 0.5 : 0.22}
+                />
+              ))}
+              <path d={mPath(observed)} className="chart__path" stroke="#f2f7ff" />
+              {projected.length > 0 && <path d={mPath(projected)} className="chart__path" stroke={color} />}
+              <line x1={mx(year)} x2={mx(year)} y1={MPAD.t} y2={MH - MPAD.b} stroke={color} strokeWidth="1" opacity="0.5" strokeDasharray="3 4" />
+              <circle cx={mx(year)} cy={my(shown)} r="4" fill={color} stroke="#04070f" strokeWidth="2" />
+            </svg>
+
+            <div className="m-year-list">
+              {keyYears.map((yr) => {
+                const v = valueFor(yr, scenario)
+                return (
+                  <div key={yr} className={`m-year-list__item ${yr === year ? 'is-on' : ''}`}>
+                    <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--paper)' }}>{yr}</div>
+                    <div className="mono" style={{ fontSize: '0.85rem', color }}>
+                      +{v.toFixed(2)} °C
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="m-controls" style={{ marginTop: '1rem' }}>
+              <Range
+                id="year-slider-mobile"
+                label="Year"
+                value={year}
+                min={temperature.startYear}
+                max={temperature.endYear}
+                step={1}
+                unit={year <= 2024 ? 'observed' : activeScenario.short}
+                onChange={setYear}
+                display={year}
+              />
+              <Segmented
+                options={temperature.scenarios.map((s) => ({ id: s.id, label: s.label }))}
+                value={scenario}
+                onChange={setScenario}
+                ariaLabel="Emissions scenario"
+              />
+              <button
+                type="button"
+                className="btn"
+                style={{ minHeight: 44 }}
+                onClick={() => {
+                  if (year >= temperature.endYear) setYear(1880)
+                  setPlaying((p) => !p)
+                }}
+                aria-label={playing ? 'Pause timeline' : 'Play timeline'}
+              >
+                {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                {playing ? 'Pause' : 'Play'} timeline
+              </button>
+            </div>
+
+            <div className="m-stripes" aria-hidden="true">
+              {temperature.observed.map((d) => (
+                <span key={d.year} style={{ background: stripeColor(d.value) }} title={`${d.year}: ${d.value > 0 ? '+' : ''}${d.value} °C`} />
+              ))}
+            </div>
+            <p className="m-note" style={{ marginTop: '0.45rem' }}>
+              WARMING STRIPES 1880 → 2024 · BLUE = COOLER · RED = WARMER
+            </p>
+          </div>
+
+          <div className="m-consequences" style={{ '--scenario-color': color }}>
+            {temperature.consequences.map((c) => (
+              <div key={c.title} className={`m-consequence ${shown >= c.at ? 'is-on' : ''}`}>
+                <strong>{c.at} °C — {c.title}</strong>
+                <span>{c.body}</span>
+              </div>
+            ))}
+          </div>
+          <p className="m-note">
+            Historical line is approximate. Headline values: WMO (2024) and IPCC AR6 SPM Table SPM.1.
+            The three futures are choices, not forecasts.
+          </p>
+        </div>
+      </SectionShell>
+    )
+  }
 
   return (
     <SectionShell

@@ -3,6 +3,7 @@ import { Check, RotateCcw, X } from 'lucide-react'
 import SectionShell from '../components/ui/SectionShell'
 import Reveal from '../components/ui/Reveal'
 import { quiz } from '../data/content'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useStore } from '../store/useStore'
 
 function Confetti() {
@@ -62,6 +63,91 @@ export default function Quiz({ index }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [answered, state.done, answer, advance])
+
+  const mobile = useMediaQuery('(max-width: 700px)')
+
+  if (mobile) {
+    return (
+      <SectionShell
+        id="quiz"
+        index={index}
+        theme="hope"
+        kicker={quiz.kicker}
+        title={quiz.title}
+        message={quiz.message}
+        source={quiz.sources}
+        full
+        mobile
+      >
+        <div className="m-quiz">
+          {state.done ? (
+            <div className="glass card m-card">
+              <div className="score" style={{ flexDirection: 'column', textAlign: 'center' }}>
+                <div className="score__ring m-score-ring" style={{ '--pct': (state.score / total) * 100 }}>
+                  <span>{state.score}/{total}</span>
+                </div>
+                <h3 style={{ fontSize: '1.5rem', marginTop: '1rem' }}>
+                  {state.score >= 7 ? 'That landed.' : state.score >= 5 ? 'Most of it landed.' : 'Worth one more pass.'}
+                </h3>
+                <p className="muted" style={{ marginTop: '0.6rem' }}>
+                  Every answer above is on a source line in this deck. The numbers matter more than the score.
+                </p>
+                <button type="button" className="btn btn--primary" style={{ marginTop: '1rem', minHeight: 44 }} onClick={reset}>
+                  <RotateCcw size={15} aria-hidden="true" />
+                  Run it again
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="glass card m-card">
+              <div className="quiz__meta">
+                <span>Question {state.index + 1} / {total}</span>
+                <span>Score {state.score}</span>
+              </div>
+              <h3 className="quiz__q">{question.q}</h3>
+              <div className="m-quiz-options" role="group" aria-label="Answer options">
+                {question.options.map((opt, i) => {
+                  const isPicked = answered?.choice === i
+                  const isAnswer = i === question.answer
+                  const cls = !answered ? '' : isAnswer ? 'is-correct' : isPicked ? 'is-wrong' : ''
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      className={`quiz-option ${cls}`}
+                      onClick={() => answer(i)}
+                      disabled={Boolean(answered)}
+                    >
+                      <span className="quiz-option__key mono">{i + 1}</span>
+                      <span>{opt}</span>
+                      {answered && isAnswer ? <Check size={16} style={{ marginLeft: 'auto', color: '#22c55e' }} aria-hidden="true" /> : null}
+                      {answered && isPicked && !isAnswer ? <X size={16} style={{ marginLeft: 'auto', color: '#ef4444' }} aria-hidden="true" /> : null}
+                    </button>
+                  )
+                })}
+              </div>
+              {answered ? (
+                <div className="quiz__feedback">
+                  <strong style={{ color: answered.correct ? '#4ade80' : '#fca5a5' }}>
+                    {answered.correct ? 'Correct.' : 'Not quite.'}
+                  </strong>
+                  <p>{question.fact}</p>
+                  <small>{question.source}</small>
+                  <button type="button" className="btn btn--primary" style={{ marginTop: '0.9rem', minHeight: 44 }} onClick={advance}>
+                    {state.index + 1 >= total ? 'See score' : 'Next question'}
+                  </button>
+                </div>
+              ) : (
+                <p className="m-note" style={{ marginTop: '1rem' }}>
+                  TAP AN ANSWER · KEYS 1–4 ALSO WORK · ENTER TO CONTINUE
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </SectionShell>
+    )
+  }
 
   return (
     <SectionShell

@@ -13,6 +13,7 @@ export default function SectionShell({
   full = false,
   titleClassName = '',
   head = true,
+  mobile = false,
 }) {
   return (
     <section
@@ -20,7 +21,7 @@ export default function SectionShell({
       data-section
       data-index={index}
       data-theme={theme}
-      className={`section ${full ? 'section--full' : ''} ${className}`}
+      className={`section ${full ? 'section--full' : ''} ${mobile ? 'section--mobile' : ''} ${className}`}
       aria-labelledby={title ? `${id}-title` : undefined}
     >
       <div className="section__inner">

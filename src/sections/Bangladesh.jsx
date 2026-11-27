@@ -3,6 +3,7 @@ import SectionShell from '../components/ui/SectionShell'
 import Reveal from '../components/ui/Reveal'
 import Range from '../components/ui/Range'
 import { bangladesh } from '../data/content'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 
 /* Approximate national outline in a 400×500 box — schematic, not a survey. */
 const OUTLINE =
@@ -22,6 +23,132 @@ export default function Bangladesh({ index }) {
   const [flood, setFlood] = useState(35)
   const region = bangladesh.regions.find((r) => r.id === selected) ?? bangladesh.regions[0]
   const max = Math.max(bangladesh.comparison.world, bangladesh.comparison.bangladesh)
+  const mobile = useMediaQuery('(max-width: 700px)')
+
+  if (mobile) {
+    return (
+      <SectionShell
+        id="bangladesh"
+        index={index}
+        theme="ocean"
+        kicker={bangladesh.kicker}
+        title={bangladesh.title}
+        message={bangladesh.message}
+        source={bangladesh.sources}
+        mobile
+      >
+        <div className="m-stack">
+          <div className="glass card m-card">
+            <div className="m-bd-map" role="img" aria-label={`Schematic map of Bangladesh, flood overlay at ${flood} percent`}>
+              <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <rect width="400" height="500" fill="rgba(255,255,255,.02)" />
+                <path d={OUTLINE} className="bd__outline" />
+                <path d={OUTLINE} className="bd__flood" style={{ fill: '#0ea5e9', opacity: flood / 180 }} />
+                <path d="M 86 250 C 150 258 214 268 300 292" className="bd__river" />
+                <path d="M 168 100 C 186 176 204 236 238 318" className="bd__river" />
+                <path d="M 250 120 C 256 200 266 296 288 396" className="bd__river" />
+                {bangladesh.regions.map((r) => (
+                  <circle
+                    key={r.id}
+                    cx={(r.x / 100) * 400}
+                    cy={(r.y / 100) * 500}
+                    r={selected === r.id ? 11 : 7}
+                    fill="var(--accent)"
+                    stroke="#04070f"
+                    strokeWidth="2"
+                  />
+                ))}
+              </svg>
+              <span className="canvas-note">Schematic — not to scale</span>
+            </div>
+
+            <div className="m-region-list" role="group" aria-label="Climate regions">
+              {bangladesh.regions.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`m-region-btn ${selected === r.id ? 'is-on' : ''}`}
+                  onClick={() => setSelected(r.id)}
+                  aria-pressed={selected === r.id}
+                >
+                  {r.name}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ marginTop: '1rem' }}>
+              <Range
+                id="flood-slider-mobile"
+                label="Flood overlay"
+                value={flood}
+                min={0}
+                max={100}
+                step={1}
+                unit="%"
+                onChange={setFlood}
+                display={`${flood}`}
+              />
+            </div>
+          </div>
+
+          <div className="glass card m-card bd__panel" aria-live="polite">
+            <h3>{region.name}</h3>
+            <p className="bd__places">{region.places}</p>
+            <p style={{ color: 'var(--accent)', fontWeight: 500, marginBottom: '0.5rem' }}>{region.threat}</p>
+            <p>{region.body}</p>
+            <div className="m-stack" style={{ marginTop: '0.75rem', gap: '0.6rem' }}>
+              <div>
+                <strong>Real events</strong>
+                <p style={{ fontSize: '0.86rem' }}>{region.events}</p>
+              </div>
+              <div>
+                <strong>Adaptation</strong>
+                <p style={{ fontSize: '0.86rem' }}>{region.adaptation}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="m-bd-duo">
+            <div className="glass card m-card">
+              <span className="tag">Key projection</span>
+              <div style={{ marginTop: '0.5rem' }}>
+                <span className="mono" style={{ fontSize: '2.4rem', lineHeight: 1, color: 'var(--accent)' }}>
+                  {bangladesh.keyStat.value}
+                </span>
+                <span className="muted"> {bangladesh.keyStat.unit}</span>
+              </div>
+              <p style={{ fontSize: '0.82rem', marginTop: '0.35rem' }}>{bangladesh.keyStat.label}</p>
+              <p className="muted" style={{ fontSize: '0.72rem', marginTop: '0.4rem' }}>{bangladesh.keyStat.detail}</p>
+            </div>
+
+            <div className="glass card m-card">
+              <h3 style={{ marginBottom: '0.2rem' }}>Who caused it?</h3>
+              <p className="muted" style={{ fontSize: '0.78rem' }}>
+                Territorial fossil CO₂ per person, {bangladesh.comparison.year}.
+              </p>
+              <div className="compare-bars" aria-hidden="true">
+                <div className="cbar">
+                  <span>Bangladesh</span>
+                  <div className="cbar__track">
+                    <div className="cbar__fill" style={{ width: `${(bangladesh.comparison.bangladesh / max) * 100}%`, background: '#34d399' }} />
+                  </div>
+                  <span className="cbar__val">{bangladesh.comparison.bangladesh} t</span>
+                </div>
+                <div className="cbar">
+                  <span>World</span>
+                  <div className="cbar__track">
+                    <div className="cbar__fill" style={{ width: `${(bangladesh.comparison.world / max) * 100}%`, background: '#f97316' }} />
+                  </div>
+                  <span className="cbar__val">{bangladesh.comparison.world} t</span>
+                </div>
+              </div>
+              <p className="m-note" style={{ marginTop: '0.7rem' }}>{bangladesh.comparison.source}</p>
+            </div>
+          </div>
+        </div>
+      </SectionShell>
+    )
+  }
 
   return (
     <SectionShell

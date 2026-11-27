@@ -36,7 +36,10 @@ npm run preview            # serve dist/ at http://localhost:4173
 npm test                   # 12 unit tests for the climate maths
 ```
 
-Presentation-ready at **1920 × 1080**.
+Presentation-ready at **1920 × 1080**. On phones (≤ 700 px) every section switches to a
+stacked, touch-friendly layout: sliders and buttons stay at least 44 px tall, charts shrink to
+fit, and the Solutions carousel becomes **one spinning card at a time** (swipe or use the
+prev/next arrows; tap a card to flip the Bangladesh note). The projector layout is unchanged.
 
 **Do not open the source `index.html` directly** and do not serve the project folder with a
 plain static server / Live Server: `index.html` is a Vite entry point and its JSX imports only
@@ -146,12 +149,14 @@ src/
   lib/climate.js          footprint, AQI, sea-level helpers (+ tests)
   lib/nav.js              scroll-to-section helpers
   store/useStore.js       Zustand: active section, presenter, notes, quiz, inputs
-  hooks/                  Lenis, section tracking, presenter keys, viewport/in-view
+  hooks/                  Lenis, section tracking, presenter keys, viewport/in-view,
+                          useMediaQuery (≤ 700 px phone branch)
   components/layout/      Navbar, ProgressRail, PresenterHUD, NotesPanel, Overview, Loader, Cursor
   components/ui/          SectionShell, Reveal, Range, Segmented, Stat, Parallax, CanvasBoundary
   components/three/       EarthGlobe, SeaLevelScene, ForestScene, PlasticScene
-  sections/               one file per section
+  sections/               one file per section (each has a mobile branch)
   styles/index.css        design system: tokens, layout, section styles, responsive
+  styles/mobile.css       phone-only layout primitives and overrides
 ```
 
 **Performance**

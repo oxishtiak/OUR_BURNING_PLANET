@@ -5,6 +5,7 @@ import CanvasBoundary from '../components/ui/CanvasBoundary'
 import { hero } from '../data/content'
 import { useStore } from '../store/useStore'
 import { useInView } from '../hooks/useInView'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { goToSection } from '../lib/nav'
 
 const EarthGlobe = lazy(() => import('../components/three/EarthGlobe'))
@@ -30,6 +31,39 @@ export default function Hero({ index }) {
   const booted = useStore((s) => s.booted)
   const holder = useRef(null)
   const visible = useInView(holder)
+  const mobile = useMediaQuery('(max-width: 700px)')
+
+  if (mobile) {
+    return (
+      <section id="hero" data-section data-index={index} data-theme="space" className="hero m-hero" aria-labelledby="hero-title">
+        <div className="m-hero__inner">
+          <p className="kicker">{hero.kicker}</p>
+          <h1 id="hero-title" className="m-hero__title">
+            {lines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </h1>
+          <p className="lead">{hero.subtitle}</p>
+          <div ref={holder} className="m-media m-hero__globe" aria-hidden="true">
+            <CanvasBoundary>
+              <Suspense fallback={null}>
+                <EarthGlobe active={visible} />
+              </Suspense>
+            </CanvasBoundary>
+          </div>
+          <div className="m-tag-row">
+            <span className="tag">Climate change</span>
+            <span className="tag">Rising seas</span>
+            <span className="tag">Bangladesh on the frontline</span>
+          </div>
+          <button type="button" className="m-hero__cue" onClick={() => goToSection(1)} aria-label="Scroll to begin">
+            <ArrowDown size={14} aria-hidden="true" />
+            {hero.scrollCue}
+          </button>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section

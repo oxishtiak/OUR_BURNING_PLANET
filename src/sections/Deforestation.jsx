@@ -7,6 +7,7 @@ import { deforestation } from '../data/content'
 import { useStore } from '../store/useStore'
 import { useNearViewport } from '../hooks/useNearViewport'
 import { useInView } from '../hooks/useInView'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 
 const ForestScene = lazy(() => import('../components/three/ForestScene'))
 
@@ -16,6 +17,77 @@ export default function Deforestation({ index }) {
   const holder = useRef(null)
   const near = useNearViewport(holder)
   const visible = useInView(holder)
+  const mobile = useMediaQuery('(max-width: 700px)')
+
+  if (mobile) {
+    return (
+      <SectionShell
+        id="forest"
+        index={index}
+        theme="earth"
+        kicker={deforestation.kicker}
+        title={deforestation.title}
+        message={deforestation.message}
+        source={deforestation.sources}
+        mobile
+      >
+        <div className="m-stack">
+          <div
+            ref={holder}
+            className="m-media m-media--wide"
+            role="img"
+            aria-label={`Illustrative forest with ${Math.round((1 - cut) * 100)} percent cover remaining`}
+          >
+            {near ? (
+              <CanvasBoundary>
+                <Suspense fallback={null}>
+                  <ForestScene active={visible} />
+                </Suspense>
+              </CanvasBoundary>
+            ) : null}
+            <span className="canvas-note">Illustrative forest</span>
+            <div className="media__overlay">
+              <p className="mono" style={{ fontSize: '0.64rem', color: 'rgba(242,247,255,.7)' }}>
+                FOREST COVER <span style={{ color: 'var(--accent)' }}>{Math.round((1 - cut) * 100)}%</span>
+                {cut > 0.05 ? ' · CARBON RELEASED' : ''}
+              </p>
+            </div>
+          </div>
+
+          <div className="m-actions">
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => setCut(cut >= 0.95 ? 0 : Math.min(0.95, cut + 0.3))}
+            >
+              <Axe size={15} aria-hidden="true" />
+              {cut >= 0.95 ? 'Clear again' : 'Cut the forest'}
+            </button>
+            <button type="button" className="btn btn--ghost" onClick={() => setCut(0)}>
+              <RotateCcw size={14} aria-hidden="true" />
+              Regrow
+            </button>
+          </div>
+          <p className="m-note">{Math.round(cut * 100)}% cleared</p>
+
+          {deforestation.stats.map((s) => (
+            <div key={s.label} className="glass card m-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
+                <div className="mono" style={{ fontSize: '2rem', lineHeight: 1, color: 'var(--accent)' }}>
+                  {s.value}
+                  <span style={{ fontSize: '0.42em', color: 'var(--muted)', letterSpacing: 0 }}> {s.unit}</span>
+                </div>
+                <span className="tag">{s.year}{s.approx ? ' · approx.' : ''}</span>
+              </div>
+              <p style={{ marginTop: '0.4rem' }}>{s.label}</p>
+              <p className="muted" style={{ fontSize: '0.78rem', marginTop: '0.35rem' }}>{s.detail}</p>
+              <p className="m-note" style={{ marginTop: '0.5rem' }}>{s.source}</p>
+            </div>
+          ))}
+        </div>
+      </SectionShell>
+    )
+  }
 
   return (
     <SectionShell
